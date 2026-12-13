@@ -285,12 +285,12 @@ Jste v roli servisního inženýra na lince řízené automatem **Tecomat Foxtro
 3. **Diagnostika v programovacím prostředí Teco Mosaic:**
    - K jakému diagnostickému účelu slouží níže uvedené nástroje prostředí Mosaic a jaká jsou jejich bezpečnostní rizika:
      - **Nástroj Watch / Sledování proměnných (Inspektor):**
-       - *Účel:* `...`
+       - *Účel:* `Slouží k online sledování aktuálních hodnot proměnných, I/O svorek a stavů časovačů za běhu programu. Funguje jen pro čtení (nezasahuje do chodu PLC), takže technik v reálném čase vidí, jak logika vyhodnocuje podmínky.`
      - **Funkce Force (Vnucení hodnoty vstupu / výstupu):**
-       - *Co přesně funkce provede:* `...`
-       - :warning: **Provozní a bezpečnostní riziko funkce Force:** Proč je použití funkce Force během ostrého provozu s přítomností lidské obsluhy zakázáno? `...`
+       - *Co přesně funkce provede:* ``Přepíše a natvrdo zafixuje hodnotu vybraného vstupu, výstupu nebo proměnné v procesním obraze PLC – ignoruje přitom skutečný stav čidla na svorce i výsledek programu.`
+       - :warning: **Provozní a bezpečnostní riziko funkce Force:** Proč je použití funkce Force během ostrého provozu s přítomností lidské obsluhy zakázáno? `Vynucená hodnota přemostí reálné signály z čidel, koncových spínačů a ochran. Zařízení pak nereaguje na skutečný havarijní stav, může se nečekaně rozjet a ohrozit zdraví obsluhy nebo poškodit stroj.`
      - **Systémový diagnostický log (Chybový protokol PLC v Mosaicu):**
-       - *Jaké informace v něm technik vyčte:* `...` *(např. restart CPU, výpadek sběrnice TCL2, chyba dělení nulou)*
+       - *Jaké informace v něm technik vyčte:* `Historii systémových událostí a chyb s časem vzniku – tedy přesnou příčinu, proč PLC přešlo do stavu STOP/HALT, záznamy o výpadcích napájení, chybách komunikace s I/O moduly nebo o překročení doby cyklu.` *(např. restart CPU, výpadek sběrnice TCL2, chyba dělení nulou)*
 
 > **Kritéria hodnocení úlohy 4 (bodování na známky):**
 > - :bangbang: **Odborná správnost interpretace stavů a hlášení PLC (30 %):** Bezchybné vysvětlení indikace LED (RUN, HALT, ERR) a práce s diagnostickým hlášením v prostředí Mosaic.
