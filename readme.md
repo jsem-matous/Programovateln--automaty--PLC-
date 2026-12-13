@@ -351,11 +351,11 @@ Naprogramujte a simulujte v prostředí Teco Mosaic řízení jednoduché **čer
 
    | Krok | Co v Mosaicu nastavit / zkontrolovat | Proč je tento krok nutný |
    | :--- | :--- | :--- |
-   | **1. Volba cílové platformy** | V HW konfiguraci zvolit centrální jednotku, např. `...` *(např. CP-2007)* | Simulátor musí znát počet a typy I/O svorek |
-   | **2. Aktivace simulátoru** | V menu `...` přepnout komunikaci z „Ethernet / přímé spojení" na `...` | Bez aktivace simulátoru by Mosaic hledal fyzické PLC na síti |
-   | **3. Přiřazení proměnných k I/O svorkám** | V záložce `...` přiřadit proměnnou `di_HladinaDolni` na svorku `...` | Propojuje proměnnou v programu s fyzickým (nebo simulovaným) vstupem |
-   | **4. Spuštění simulace** | Kliknout na tlačítko `...` nebo stisknout klávesovou zkratku `...` | Spustí cyklický běh programu v simulátoru (náhrada za fyzické PLC) |
-   | **5. Sledování proměnných** | Otevřít okno `...` a přidat proměnné `do_Cerpadlo`, `stav`, `timer_TOF` | Umožní sledovat aktuální hodnoty proměnných v každém cyklu |
+   | **1. Volba cílové platformy** | V HW konfiguraci zvolit centrální jednotku, např. `Tecomat Foxtrot řady CP-1000 / CP-2000` *(např. CP-2007)* | Simulátor musí znát počet a typy I/O svorek |
+   | **2. Aktivace simulátoru** | V menu `PLC → Komunikace (Nastavení spojení)` přepnout komunikaci z „Ethernet / přímé spojení" na `Simulátor` | Bez aktivace simulátoru by Mosaic hledal fyzické PLC na síti |
+   | **3. Přiřazení proměnných k I/O svorkám** | V záložce `HW konfigurace (I/O mapování)` přiřadit proměnnou `di_HladinaDolni` na svorku `DI0 (např. %IX0.0)` | Propojuje proměnnou v programu s fyzickým (nebo simulovaným) vstupem |
+   | **4. Spuštění simulace** | Kliknout na tlačítko `Spustit / Přeložit a spustit (zelená šipka)` nebo stisknout klávesovou zkratku `F5 (příp. Ctrl+F9 pro překlad a nahrání)` | Spustí cyklický běh programu v simulátoru (náhrada za fyzické PLC) |
+   | **5. Sledování proměnných** | Otevřít okno `Watch (Inspektor)` a přidat proměnné `do_Cerpadlo`, `stav`, `timer_TOF` | Umožní sledovat aktuální hodnoty proměnných v každém cyklu |
 
 2. **Implementace řídicího algoritmu v jazyce ST:**
 
