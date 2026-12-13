@@ -400,7 +400,46 @@ END_PROGRAM
    - *Váš doplněný kód v ST:*
 ```pascal
 // Vložte váš kompletní program:
-...
+PROGRAM Prg_CerpStation
+VAR
+    di_HladinaDolni  : BOOL; // NC plovák - spodní hladina (log.1 = OK)
+    di_HladinaPump   : BOOL; // NO plovák - zapínací hladina
+    di_HladinaHavar  : BOOL; // NO plovák - havarijní přepad
+    di_Porucha       : BOOL; // NC termistor (log.1 = bez poruchy)
+    btn_Reset        : BOOL; // Ruční reset alarmu operátorem
+    do_Cerpadlo      : BOOL; // Výstup stykače čerpadla
+    do_Alarm         : BOOL; // Výstup majáku / sirény
+
+    b_StartPodminka  : BOOL; // Pomocná proměnná pro splnění podmínek spuštění
+    timer_TOF        : TOF;  // Zpoždění vypnutí čerpadla (10 s)
+END_VAR
+VAR RETAIN
+    b_HavarieDetekce : BOOL; // RETAIN - příznak havárie přepadu (přežije výpadek)
+END_VAR
+
+// === Implementace logiky ===
+
+// 1. Reset havarijního příznaku operátorem:
+IF btn_Reset AND NOT di_HladinaHavar THEN
+    b_HavarieDetekce := FALSE;
+END_IF;
+
+// 2. Detekce havarijního přepadu nebo poruchy motoru:
+IF di_HladinaHavar THEN
+    b_HavarieDetekce := TRUE;
+END_IF;
+
+// 3. Podmínka pro spuštění čerpadla (všechny podmínky splněny):
+b_StartPodminka := di_HladinaPump AND di_HladinaDolni AND di_Porucha;
+
+// 4. Řízení výstupu čerpadla přes časovač TOF (zpoždění vypnutí 10 s):
+timer_TOF(IN := b_StartPodminka, PT := T#10s);
+do_Cerpadlo := timer_TOF.Q AND di_HladinaDolni AND di_Porucha;
+
+// 5. Aktivace alarmu:
+do_Alarm := b_HavarieDetekce OR (NOT di_Porucha);
+
+END_PROGRAM
 ```
 
 3. **Ověření chování programu v simulátoru Mosaic (protokol o simulaci):**
@@ -409,21 +448,21 @@ END_PROGRAM
 
    | Testovací scénář | Vstupní podmínky (hodnoty v simulátoru) | Očekávaný stav výstupů | Skutečně naměřeno v simulátoru |
    | :--- | :--- | :--- | :--- |
-   | **Normální jímání – hladina roste** | `di_HladinaDolni=1`, `di_HladinaPump=0`, `di_Porucha=1`, `di_HladinaHavar=0` | `do_Cerpadlo=0`, `do_Alarm=0` | `...` |
-   | **Spuštění čerpadla** | `di_HladinaDolni=1`, `di_HladinaPump=1`, `di_Porucha=1`, `di_HladinaHavar=0` | `do_Cerpadlo=1`, `do_Alarm=0` | `...` |
-   | **Vyprázdnění – čekání TOF** | `di_HladinaDolni=1`, `di_HladinaPump=0 (právě klesl)`, vše ostatní OK | `do_Cerpadlo=1` *(ještě běží 10 s TOF)*, `timer_TOF.ET` roste | `...` |
-   | **Havarijní přepad** | `di_HladinaDolni=1`, `di_HladinaPump=1`, `di_HladinaHavar=1`, `di_Porucha=1` | `do_Alarm=1`, `b_HavarieDetekce=1` | `...` |
-   | **Porucha motoru (termistorové relé)** | `di_HladinaPump=1`, **`di_Porucha=0`** | `do_Cerpadlo=0`, `do_Alarm=1` | `...` |
-   | **Reset alarmu** | Po stisku `btn_Reset`, porucha i přepad odstraněny | `do_Alarm=0`, `b_HavarieDetekce=0` | `...` |
+   | **Normální jímání – hladina roste** | `di_HladinaDolni=1`, `di_HladinaPump=0`, `di_Porucha=1`, `di_HladinaHavar=0` | `do_Cerpadlo=0`, `do_Alarm=0` | ``do_Cerpadlo=0`, `do_Alarm=0`, `b_HavarieDetekce=0`, `timer_TOF.ET=T#0s`` |
+   | **Spuštění čerpadla** | `di_HladinaDolni=1`, `di_HladinaPump=1`, `di_Porucha=1`, `di_HladinaHavar=0` | `do_Cerpadlo=1`, `do_Alarm=0` | ``do_Cerpadlo=1`, `do_Alarm=0`, `timer_TOF.Q=1`, `timer_TOF.ET=T#0s`` |
+   | **Vyprázdnění – čekání TOF** | `di_HladinaDolni=1`, `di_HladinaPump=0 (právě klesl)`, vše ostatní OK | `do_Cerpadlo=1` *(ještě běží 10 s TOF)*, `timer_TOF.ET` roste | ``do_Cerpadlo=1` (po 10 s spadne na `0`), `timer_TOF.ET` roste od `T#0s` do `T#10s`, `do_Alarm=0`` |
+   | **Havarijní přepad** | `di_HladinaDolni=1`, `di_HladinaPump=1`, `di_HladinaHavar=1`, `di_Porucha=1` | `do_Alarm=1`, `b_HavarieDetekce=1` | ``do_Alarm=1`, `b_HavarieDetekce=1`, `do_Cerpadlo=1`` |
+   | **Porucha motoru (termistorové relé)** | `di_HladinaPump=1`, **`di_Porucha=0`** | `do_Cerpadlo=0`, `do_Alarm=1` | ``do_Cerpadlo=0` (vypne hned bez čekání na TOF), `do_Alarm=1`` |
+   | **Reset alarmu** | Po stisku `btn_Reset`, porucha i přepad odstraněny | `do_Alarm=0`, `b_HavarieDetekce=0` | ``do_Alarm=0`, `b_HavarieDetekce=0`` |
 
 4. **Propojení teorie s výsledky simulace:**
    - Proč proměnná `b_HavarieDetekce` musí být deklarována jako `RETAIN`? Co by se stalo při výpadku napájení PLC, kdyby nebyla uložena v remanentní paměti?
-     - *Vaše odpověď:* `...`
+     - *Vaše odpověď:* `Proměnná deklarovaná jako RETAIN je uložena v energeticky nezávislé (remanentní) paměti PLC (FRAM / zálohovaná RAM), takže si svou hodnotu uchová i po výpadku napájení a následném restartu automatu. Kdyby jako RETAIN deklarována nebyla, při výpadku elektřiny by se po opětovném zapnutí automaticky vynulovala (FALSE). Záznam o havarijním přepadu by se tím samovolně smazal bez zásahu operátora, alarm by se vypnul a obsluha by nezjistila, že v jímce došlo k havarijnímu stavu.`
    - Sledujte v okně Watch hodnotu `timer_TOF.ET` (elapsed time) během odpočtu 10 sekund. K čemu slouží tato hodnota z pohledu diagnostiky v praxi?
-     - *Vaše odpověď:* `...`
+     - *Vaše odpověď:* `Hodnota timer_TOF.ET (Elapsed Time) udává aktuálně uplynulý čas od okamžiku poklesu vstupu IN z TRUE na FALSE (od T#0s až do předvoleného limitu PT = T#10s). V praxi slouží servisnímu technikovi při oživování a diagnostice (případně operátorovi na HMI panelu) k okamžité kontrole, zda časovač správně odpočítává, kolik času zbývá do vypnutí čerpadla a zda nedochází k nežádoucímu restartování odpočtu vlivem kmitání hladinového plováku.`
    - Jakým způsobem byste pomocí funkce **Force** v Mosaicu nasimulovali výpadek ochrany motoru (`di_Porucha = FALSE`) bez fyzického přepojení svorky? Popište postup a uveďte bezpečnostní riziko:
-     - *Postup Force:* `...`
-     - *Bezpečnostní riziko při použití Force v ostrém provozu:* `...`
+     - *Postup Force:* `V online režimu otevřeme okno Watch / Inspektor (nebo tabulku I/O), klikneme pravým tlačítkem myši na proměnnou di_Porucha, zvolíme funkci Force (Vnutit / Zamknout hodnotu) a nastavíme ji natvrdo na FALSE (0). Tím se v procesním obraze přepíše stav vstupu bez ohledu na fyzické napětí na svorce. Po dokončení testu je nutné vynucení opět zrušit (Unforce / Uvolnit).`
+     - *Bezpečnostní riziko při použití Force v ostrém provozu:* `Funkce Force natvrdo uzamkne hodnotu proměnné a obchází skutečný stav čidel i ochranných prvků. Pokud technik v ostrém provozu zapomene po servisu funkci Force deaktivovat (např. nechá vynucené di_Porucha = TRUE nebo do_Cerpadlo = TRUE), řídicí systém bude ignorovat reálné přehřátí motoru nebo chod nasucho, což může vést ke zničení čerpadla, zaplavení technologie či ohrožení bezpečnosti obsluhy.`
 
 > **Kritéria hodnocení úlohy 5 (bodování na známky):**
 > - :bangbang: **Správný postup práce v simulátoru Mosaic (25 %):** Správně popsané kroky pro aktivaci simulátoru, přiřazení I/O a spuštění online monitoringu (Watch).
@@ -449,7 +488,7 @@ END_PROGRAM
 Proč se u fyzického tlačítka nouzového zastavení (E-Stop) v zapojení do vstupu PLC striktně vyžaduje rozpínací kontakt (NC), a jak se tato hardwarová skutečnost projeví v zápisu podmínky v jazyce ST (`IF NOT btn_Stop` vs. `IF btn_Stop`)? Co by se stalo při přetržení kabelu, kdyby bylo použito spínací tlačítko (NO)?
 
 *Vaše odpověď:*
-`...`
+`U tlačítka nouzového zastavení (E-Stop) se z důvodu funkční bezpečnosti (princip klidového proudu / fail-safe) striktně vyžaduje rozpínací kontakt (NC), protože v klidovém provozním stavu obvodem protéká proud a na vstup PLC je trvale přivedena log. 1 (TRUE). Při stisku tlačítka, přetržení kabelu, uvolnění svorky nebo ztrátě napájení ovládacího obvodu se signál přeruší (FALSE), což PLC okamžitě vyhodnotí jako povel k zastavení. V jazyce ST se proto podmínka aktivace nouzového zastavení zapisuje s negací: IF NOT btn_Stop THEN ... (zatímco podmínka povolení chodu stroje obsahuje btn_Stop bez negace). Kdyby bylo použito spínací tlačítko (NO), při přetržení kabelu by se při stisku E-Stopu signál TRUE do vstupu PLC vůbec nedostal a stroj by se nezastavil.`
 
 ---
 
